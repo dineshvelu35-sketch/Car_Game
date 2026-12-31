@@ -1,4 +1,4 @@
-package com.superapps.hornokracer;
+package com.superapps.indiaxtreme;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -27,10 +27,11 @@ import java.util.Arrays;
 /** One full-screen WebView that runs the game from the APK's own files (the /web folder). Works offline. */
 public class MainActivity extends Activity {
     private static final String START = "file:///android_asset/www/index.html";
-    private static final int BOARD = 0xFF083F29;
+    private static final int BOARD = 0xFF141519;
 
     private FrameLayout root;
     private WebView web;
+    private static volatile String sides = "0,0"; // camera side widths in page pixels: left,right
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -83,7 +84,8 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** The buttons must not sit under the camera hole, and the page must shrink above the keyboard. */
+    /** The picture fills the whole screen. The page is told how wide the camera side is and keeps buttons clear of it.
+     *  The page also shrinks above the keyboard. */
     private void keepClearOfCamera() {
         root.setOnApplyWindowInsetsListener((v, in) -> {
             int left = 0, right = 0, bottom = 0;
@@ -98,7 +100,13 @@ public class MainActivity extends Activity {
                 Insets keys = in.getInsets(WindowInsets.Type.ime());
                 bottom = keys.bottom;
             }
-            v.setPadding(left, 0, right, bottom);
+            v.setPadding(0, 0, 0, bottom);
+            float d = getResources().getDisplayMetrics().density;
+            String now = Math.round(left / d) + "," + Math.round(right / d);
+            if (!now.equals(sides)) {
+                sides = now;
+                if (web != null) web.evaluateJavascript("window.__inset&&window.__inset(" + now + ")", null);
+            }
             return in;
         });
     }
@@ -185,6 +193,11 @@ public class MainActivity extends Activity {
 
     /** What the game can ask the phone, as CarNative.name(). */
     static final class Bridge {
+        @JavascriptInterface
+        public String insets() {
+            return sides;
+        }
+
         @JavascriptInterface
         public String shareLink() {
             return BuildConfig.SHARE_LINK;

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Horn OK Racer</title>
+<html lang="en"><head><meta charset="utf-8"><title>India Xtreme</title>
 <meta name="claude:search" content="A 3D car racing game set on Indian roads: Thanjavur village road, East Coast Road, Nilgiri ghat, Madurai at night, Mumbai Pune ghat, Thar desert, Mumbai and Ladakh. 40 levels, 40 cars, prize money, paint shop, repair bills, traffic and a horn that clears the way.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="style.css"></head>
-<body data-look="lorry">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-x" viewBox="0 0 60 48"><path d="M13 5h14l20 34H33z" fill="#ff8a1c"/><path d="M42 5h15L30 28C21 35 12 41 1 46c8-7 15-13 21-20z" fill="#ff8a1c"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.6.8-4.9 4.5 1.3 6.5-5.8-3.2-5.8 3.2 1.3-6.5L2.6 9.4l6.6-.8z" fill="currentColor"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
@@ -23,12 +24,11 @@
 <symbol id="i-brk" viewBox="0 0 48 48"><path d="M12 7h24l3 34H9z" fill="none" stroke="currentColor" stroke-width="3.600"/><path d="M15.500 16h17M14.800 24h18.400M14 32h20" stroke="currentColor" stroke-width="3.600"/></symbol>
 <symbol id="i-l" viewBox="0 0 48 48"><path d="M30 8L12 24l18 16v-9h8V17h-8z" fill="currentColor"/></symbol>
 <symbol id="i-r" viewBox="0 0 48 48"><path d="M18 8l18 16-18 16v-9h-8V17h8z" fill="currentColor"/></symbol>
-<symbol id="i-look" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.700 0 2-1.200 1.400-2.300-.8-1.500.2-2.700 1.800-2.700H18a3 3 0 0 0 3-3.200C21 7.200 17 3 12 3z" fill="currentColor"/><circle cx="7.500" cy="12" r="1.500" fill="var(--pan)"/><circle cx="10" cy="7.500" r="1.500" fill="var(--pan)"/><circle cx="15" cy="7.500" r="1.500" fill="var(--pan)"/></symbol>
 </defs></svg>
 <canvas id="gl"></canvas><div id="fx"></div>
-<section id="load" class="scr on"><div class="ldc"><p id="ldPlace">HORN OK RACER</p><strong id="ldNum"></strong><div class="ldb"><i></i></div><span id="ldTip">Starting the engine</span></div></section>
+<section id="load" class="scr on boot"><div class="cover"></div><div class="ldc"><p id="ldPlace">INDIA XTREME</p><strong id="ldNum"></strong><div class="ldb"><i></i></div><span id="ldTip">Starting the engine</span></div></section>
 
-<header id="top"><button class="ic back" id="bBack" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1 class="logo" id="logo"><span>HORN</span><em>OK</em><span>RACER</span></h1><h2 id="ttl"></h2><div class="chips"><div class="chip" id="stars"><svg><use href="#i-star"/></svg><b></b></div><div class="chip coin" id="cash"><i>₹</i><b></b></div><button class="ic" id="bLook" aria-label="Change colours"><svg><use href="#i-look"/></svg></button><button class="ic" id="bSet" aria-label="Settings"><svg><use href="#i-set"/></svg></button></div></header>
+<header id="top"><button class="ic back" id="bBack" aria-label="Back"><svg><use href="#i-back"/></svg></button><h1 class="logo" id="logo" aria-label="India Xtreme"><span>INDIA</span><svg><use href="#i-x"/></svg><span>TREME</span></h1><h2 id="ttl"></h2><div class="chips"><div class="chip" id="stars"><svg><use href="#i-star"/></svg><b></b></div><div class="chip coin" id="cash"><i>₹</i><b></b></div><button class="ic" id="bSet" aria-label="Settings"><svg><use href="#i-set"/></svg></button></div></header>
 <div id="spin"></div>
 <aside id="info"><div class="cls"><b id="cCls"></b><span id="cPr"></span></div><h2 id="cName"></h2><p id="cKind"></p><div class="stats" id="cStats"></div></aside>
 
@@ -49,14 +49,13 @@
   <canvas id="hGa" width="300" height="300"></canvas><div class="gtx"><strong id="hSpd">0</strong><span>km/h</span></div>
   <div class="hp"><i id="hHp"></i></div><small id="hBill"></small><small id="hFps"></small>
   <button class="ic" id="bPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
-  <div id="toast"></div><div id="lights"><i></i><i></i><i></i></div><div id="big"></div>
+  <div id="hTip" role="status">Slow traffic ahead. Press HORN and they will move aside.</div><div id="toast"></div><div id="lights"><i></i><i></i><i></i></div><div id="big"></div>
   <div id="kL" class="k" data-k="l"><svg><use href="#i-l"/></svg></div><div id="kR" class="k" data-k="r"><svg><use href="#i-r"/></svg></div>
   <div id="kH" class="k round" data-k="h"><svg><use href="#i-horn"/></svg><span>HORN</span></div><div id="kN" class="k round" data-k="n"><i id="hNit"></i><svg><use href="#i-nit"/></svg><span>NITRO</span></div><div id="kB" class="k" data-k="b"><svg><use href="#i-brk"/></svg><span>BRAKE</span></div>
 </section>
 <section id="pause" class="scr dim"><div class="box"><h2>Paused</h2><button class="btn go" id="paR">Carry on</button><button class="btn alt" id="paA">Start again</button><button class="btn alt" id="paQ">Leave race</button></div></section>
 <section id="result" class="scr dim"><div class="card res"><div class="pic" id="rI"><p id="rS1"></p><h2 id="rT"></h2><div class="medals" id="rM"></div><p id="rS"></p></div><div class="bd"><div class="memo"><table id="rB"></table></div><a class="wa" id="rW" target="_blank" rel="noopener">Challenge a friend on WhatsApp</a><div class="acts"><button class="btn alt" id="rG">Garage</button><button class="btn alt" id="rA">Again</button><button class="btn go" id="rX">Next</button></div></div></div></section>
 <section id="set" class="scr dim"><div class="box wide"><h2>Settings</h2><div class="rows" id="setL"></div><button class="btn go" id="stX">Done</button><p class="cred" id="cred"></p></div></section>
-<section id="look" class="scr dim"><div class="box wide"><h2>Pick your colours</h2><div class="looks" id="lkL"></div><button class="btn go" id="lkX">Done</button></div></section>
 <section id="code" class="scr dim"><div class="box"><h2>Beat a friend</h2><p>Type the code from the WhatsApp message. Your friend's car will race beside you.</p><input id="cdI" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Challenge code"><p id="cdE" class="warn"></p><div class="acts"><button class="btn alt" id="cdB">Back</button><button class="btn go" id="cdG">Race</button></div></div></section>
 
 <script>window.PLAY_LINK=window.CarNative?CarNative.shareLink():'https://claude.ai/artifact/RgA7AQ3EXREpQMEVPo5bBP'</script>

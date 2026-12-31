@@ -47,13 +47,13 @@ jobs:
       - name: Collect files
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/HornOkRacer.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab out/HornOkRacer-release-unsigned.aab
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/IndiaXtreme.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/IndiaXtreme-release-unsigned.aab
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: horn-ok-racer-builds
+          name: india-xtreme-builds
           path: out/
 
       - name: Publish to the "builds" branch
