@@ -1,6 +1,6 @@
 # India Xtreme
 
-3D car racing on Indian roads. 40 levels on 8 roads, 40 cars, prize money, paint, repair bills, and a horn that clears the way.
+3D car racing on Indian roads. 70 levels on 14 roads, 40 cars, prize money, paint, repair bills, and a horn that clears the way.
 
 **Test APK (always the newest):** https://github.com/dineshvelu35-sketch/Car_Game/releases/download/latest/IndiaXtreme.apk
 
@@ -25,7 +25,7 @@
 
 ## Commands
 
-- `npm test` plays all 40 levels with the test driver
+- `npm test` plays all 70 levels with the test driver
 - `npm run calibrate` tunes difficulty again after changing cars or roads
 
 Every push to `main` builds a new test APK. See `CREDITS.md` for licences.

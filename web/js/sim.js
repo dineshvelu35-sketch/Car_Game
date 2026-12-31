@@ -1,20 +1,20 @@
 /* Race rules and driving. No graphics in here, so a test bot can play it too. */
 (function () {
   const DS = 4, clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
-  const BOSS = ['Bullet Bala', 'Kuppam Kumar', 'Hairpin Hari', 'Bazaar Basha', 'Monsoon Mohan', 'Desert Dheeraj', 'Bandra Bunty', 'Altitude Angmo'];
+  const BOSS = THEMES.map(t => t.boss), COUNT = THEMES.length * 5, LAST = COUNT - 1;
   const NAMES = ['Murugesan', 'Preethi', 'Raju', 'Lakshmi', 'Imran', 'Jose', 'Kavitha', 'Balwinder', 'Suresh', 'Meena', 'Anand', 'Farida', 'Tenzin', 'Deepa', 'Vikram', 'Selvam'];
   /* ----- levels ----- */
   const TYPES = ['race', 'time', 'rush', 'race', 'duel'];
   const LEVELS = [];
-  for (let L = 0; L < 40; L++) {
+  for (let L = 0; L < COUNT; L++) {
     const lv = L % 5, ti = (L / 5) | 0, type = TYPES[lv];
-    const rec = Math.min(39, Math.round(L * .96 + (lv === 4 ? 1 : 0)));
-    LEVELS.push({ L, ti, lv, type, rec, rivals: type === 'race' ? (lv === 0 ? 4 : 5) : type === 'duel' ? 1 : 0, skill: .755 + L * .0036 + (lv === 3 ? .014 : 0) + (lv === 4 ? .03 : 0), traffic: .75 + lv * .11, boss: type === 'duel' ? BOSS[ti] : null });
+    const rec = Math.min(39, Math.round(L * 37.5 / LAST + (lv === 4 ? 1 : 0)));
+    LEVELS.push({ L, ti, lv, type, rec, rivals: type === 'race' ? (lv === 0 ? 4 : 5) : type === 'duel' ? 1 : 0, skill: .755 + L * .14 / LAST + (lv === 3 ? .014 : 0) + (lv === 4 ? .03 : 0), traffic: .75 + lv * .11, boss: type === 'duel' ? BOSS[ti] : null });
   }
   const CAL = window.CALIB || null; if (CAL) LEVELS.forEach((l, i) => Object.assign(l, CAL[i]));
   const priceAt = i => { const a = [70000, 180000, 240000, 290000, 380000, 460000, 560000, 640000, 780000, 900000, 1050000, 1180000, 1350000, 1500000, 1680000, 1900000, 2200000, 2600000, 3000000, 3400000, 3900000, 4600000, 5400000, 6300000, 7400000, 8600000, 10000000, 11800000, 13800000, 16000000, 19000000, 22500000, 26000000, 30000000, 36000000, 43000000, 52000000, 64000000, 78000000, 100000000]; const j = clamp(i, 0, 39), k = j | 0; return lerp(a[k], a[Math.min(39, k + 1)], j - k); };
   const nice = x => { const p = Math.pow(10, Math.max(2, Math.floor(Math.log10(x)) - 1)); return Math.round(x / p) * p; };
-  LEVELS.forEach(l => { l.prize = nice(priceAt(l.L + 1.5) * .30 * (l.type === 'duel' ? 1.6 : l.type === 'race' ? 1.05 : .9) + 26000); });
+  LEVELS.forEach(l => { l.prize = nice(priceAt(l.L * 39 / LAST + 1.2) * .26 * (l.type === 'duel' ? 1.6 : l.type === 'race' ? 1.05 : .9) + 26000); });
 
   /* ----- cars ----- */
   const spec = c => { const vm = c.top / 3.6, t = c.z * .56; return { vm, a0: vm * Math.atanh(Math.min(.98, 27.78 / vm)) / t, lat: 9.2 + 11.5 * c.grip, br: 12 + 7 * c.grip, tough: c.tough }; };
