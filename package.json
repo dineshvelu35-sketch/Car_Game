@@ -1,0 +1,8 @@
+{
+  "name": "horn-ok-racer",
+  "private": true,
+  "scripts": {
+    "test": "node tools/check.js",
+    "calibrate": "node tools/calib.js"
+  }
+}

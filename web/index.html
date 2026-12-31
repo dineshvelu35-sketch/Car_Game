@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Horn OK Racer</title>
+<meta name="claude:search" content="A 3D car racing game set on Indian roads: Thanjavur village road, East Coast Road, Nilgiri ghat, Madurai at night, Mumbai Pune ghat, Thar desert, Mumbai and Ladakh. 40 levels, 40 cars, prize money, paint shop, repair bills, traffic and a horn that clears the way.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="gl"></canvas><div id="fx"></div>
+<section id="load" class="scr on"><div class="stone"><b>NH</b><i id="ldPlace">HORN OK</i><strong id="ldNum">0</strong></div><p id="ldTip">Getting the road ready</p></section>
+
+<section id="home" class="scr">
+  <header><h1 class="logo"><span>HORN</span><em>OK</em><span>RACER</span></h1><div class="cash" id="cash"></div><button class="ic" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg></button></header>
+  <div id="spin"></div>
+  <div class="deck"><div class="who"><h2 id="cName"></h2><p id="cKind"></p></div><div class="stats" id="cStats"></div>
+    <div class="acts"><button class="btn alt" id="bCars">Cars</button><button class="btn alt" id="bPaint">Paint</button><button class="btn alt" id="bFix">Repair</button><button class="btn go" id="bRace">Race</button></div></div>
+</section>
+
+<section id="cars" class="scr sheet"><header><button class="ic back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Car showroom</h2><div class="cash"></div></header><div id="carList" class="cars"></div></section>
+<section id="paint" class="scr side"><header><button class="ic back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Paint shop</h2><div class="cash"></div></header><div id="spin2"></div><div class="deck"><p id="pName"></p><div id="pList" class="paints"></div><button class="btn go" id="bPay">Paint it</button></div></section>
+<section id="map" class="scr sheet"><header><button class="ic back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pick a road</h2><div class="cash"></div></header><div id="roads" class="roads"></div></section>
+<section id="pre" class="scr dim"><div class="board"><h2 id="prT"></h2><p id="prN"></p><div class="goal"><h3 id="prG"></h3><ul id="prL"></ul></div><p id="prC" class="warn"></p><div class="acts"><button class="btn alt" id="prB">Back</button><button class="btn go" id="prS">Start</button></div></div></section>
+
+<section id="hud" class="scr">
+  <div class="pos" id="hPos"></div><div class="clock" id="hClk"></div><button class="ic" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+  <div class="way" id="hWay"><i id="hMe"></i><b id="hKm"></b></div>
+  <div class="spd"><strong id="hSpd">0</strong><span>km/h</span><div class="hp"><i id="hHp"></i></div><small id="hBill"></small></div>
+  <div id="toast"></div><div id="big"></div>
+  <div class="pad left"><button id="kL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="kR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+  <div class="pad right"><button id="kH" class="horn">HORN</button><button id="kN" class="nit"><i id="hNit"></i><span>NITRO</span></button><button id="kB" class="brk">BRAKE</button></div>
+</section>
+<section id="pause" class="scr dim"><div class="board small"><h2>Paused</h2><button class="btn go" id="paR">Carry on</button><button class="btn alt" id="paA">Start again</button><button class="btn alt" id="paQ">Leave race</button></div></section>
+<section id="result" class="scr dim"><div class="memo"><div class="mh"><span>Cash memo</span><b id="rNo"></b></div><h2 id="rT"></h2><p id="rS"></p><div class="medals" id="rM"></div><table id="rB"></table><div class="acts"><button class="btn alt" id="rG">Garage</button><button class="btn alt" id="rA">Again</button><button class="btn go" id="rX">Next level</button></div><a class="wa" id="rW" target="_blank" rel="noopener">Challenge a friend on WhatsApp</a></div></section>
+<section id="set" class="scr dim"><div class="board"><h2>Settings</h2><div class="rows" id="setL"></div><div class="acts"><button class="btn go" id="stX">Done</button></div><p class="cred" id="cred"></p></div></section>
+<section id="code" class="scr dim"><div class="board small"><h2>Beat a friend</h2><p>Type the code from the WhatsApp message. Your friend's car will race beside you.</p><input id="cdI" autocomplete="off" autocapitalize="characters" placeholder="Code" aria-label="Challenge code"><p id="cdE" class="warn"></p><div class="acts"><button class="btn alt" id="cdB">Back</button><button class="btn go" id="cdG">Race</button></div></div></section>
+
+<script>window.PLAY_LINK=window.CarNative?CarNative.shareLink():'https://claude.ai/artifact/RgA7AQ3EXREpQMEVPo5bBP'</script>
+<script src="lib/three.min.js"></script><script src="js/texdata.js"></script><script src="js/carshape.js"></script><script src="js/cars.js"></script><script src="js/themes.js"></script><script src="js/world.js"></script><script src="js/vehicles.js"></script><script src="js/scenery.js"></script><script src="js/calib.js"></script><script src="js/sim.js"></script><script src="js/audio.js"></script><script src="js/game.js"></script>
+</body></html>
