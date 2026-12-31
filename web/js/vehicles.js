@@ -1,6 +1,6 @@
 /* Indian road traffic: lorry, tanker, bus, auto, tractor. Painted panels are drawn on canvas. */
 (function () {
-  const { Bag, T, cv, std } = CARKIT;
+  const { Bag, T, cv } = CARKIT, std = o => new THREE.MeshStandardMaterial(o);
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r, l, n) => new THREE.CylinderGeometry(r, r, l, n || 20);
   function rbox(w, h, d, r) { const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r; s.moveTo(-x, -h / 2); s.lineTo(x, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -y); s.lineTo(w / 2, y); s.quadraticCurveTo(w / 2, h / 2, x, h / 2); s.lineTo(-x, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, y); s.lineTo(-w / 2, -y); s.quadraticCurveTo(-w / 2, -h / 2, -x, -h / 2); const b = Math.min(r * .6, .08), g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelSize: b * .5, bevelThickness: b, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -d / 2 + b); return g; }
   function prof(pts, w, bev) { const s = new THREE.Shape(); pts.forEach((p, i) => p.length === 2 ? (i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])) : s.quadraticCurveTo(p[0], p[1], p[2], p[3])); const b = bev || .03, g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, -w / 2 + b); g.rotateY(-Math.PI / 2); return g; } // profile (z,y) spun so length runs along z
@@ -26,7 +26,7 @@
     return TXC['b' + i] = { side, front, rear };
   }
   const M = {}; const mt = (k, f) => M[k] || (M[k] = f());
-  function finish(bag, extra, out) { const g = new THREE.Group(), base = CARKIT.mats(), ge = bag.geos(); for (const k in ge) { const m = new THREE.Mesh(ge[k], extra[k] || base[k]); m.castShadow = true; m.receiveShadow = false; g.add(m); } Object.assign(g.userData, out); return g; }
+  function finish(bag, extra, out) { const tb = Object.assign({}, CARKIT.PARTC); for (const k in extra) if (!extra[k].map) { const c = extra[k].color; tb[k] = [c.r, c.g, c.b]; } CARKIT.joinColours(bag, 'parts', tb); const g = new THREE.Group(), base = CARKIT.mats(), ge = bag.geos(); for (const k in ge) { const m = new THREE.Mesh(ge[k], extra[k] || base[k]); m.castShadow = true; m.receiveShadow = false; g.add(m); } Object.assign(g.userData, out); return g; }
   const plane = (w, h) => new THREE.PlaneGeometry(w, h);
   function wheels(bag, list, r, w) { for (const [x, z, rr, ww] of list) { const R = rr || r, W = ww || w; bag.add(cyl(R, W, 18), 'rubber', T(x, R, z, 0, 0, Math.PI / 2)); bag.add(cyl(R * .55, W + .02, 14), 'rim', T(x, R, z, 0, 0, Math.PI / 2)); bag.add(cyl(R * .2, W + .08, 10), 'cal', T(x, R, z, 0, 0, Math.PI / 2)); } }
   const cache = {};

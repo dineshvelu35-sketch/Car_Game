@@ -53,9 +53,9 @@
 
   /* ---------- textures ---------- */
   const TX = {}; let texReady = null;
-  function loadTex() {
+  function loadTex(phone) {
     if (texReady) return texReady; const L = new THREE.TextureLoader(), list = { asphalt: 'jpg', asphalt_n: 'jpg', grass: 'jpg', blades: 'jpg', dirt: 'jpg', dry: 'jpg', sand: 'jpg', rocky: 'jpg', ground_n: 'jpg', rock: 'jpg', rock_n: 'jpg', snow: 'jpg', noise: 'png', plaster: 'jpg', leaves: 'webp', frond: 'webp', pine: 'webp', tuft: 'webp', bark: 'jpg', water_n: 'jpg' };
-    return texReady = Promise.all(Object.keys(list).map(k => new Promise((ok, no) => L.load(window.TEXDATA ? window.TEXDATA[k] : (window.TEXBASE || '') + 'tex/' + k + '.' + list[k], t => { t.wrapS = t.wrapT = /leaves|frond|pine|tuft/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (!/_n$|noise/.test(k)) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = k === 'asphalt' ? 8 : 3; TX[k] = t; ok(); }, undefined, () => no(new Error('texture ' + k))))));
+    return texReady = Promise.all(Object.keys(list).map(k => new Promise((ok, no) => L.load(window.TEXDATA ? window.TEXDATA[k] : (window.TEXBASE || '') + 'tex/' + k + '.' + list[k], t => { t.wrapS = t.wrapT = /leaves|frond|pine|tuft/.test(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (!/_n$|noise/.test(k)) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? (k === 'asphalt' ? 4 : 1) : k === 'asphalt' ? 8 : 3; TX[k] = t; ok(); }, undefined, () => no(new Error('texture ' + k))))));
   }
 
   /* ---------- sky ---------- */
@@ -80,18 +80,27 @@
     const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); const tm = rd.toneMapping; rd.toneMapping = THREE.NoToneMapping; rd.setRenderTarget(rt); rd.render(sc, new THREE.Camera()); rd.setRenderTarget(null); rd.toneMapping = tm; m.dispose();
     const pg = new THREE.PMREMGenerator(rd), env = pg.fromEquirectangular(rt.texture); pg.dispose();
     const dome = new THREE.Mesh(new THREE.SphereGeometry(3800, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: rt.texture } }, vertexShader: 'varying vec3 vd;void main(){vd=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform sampler2D t;varying vec3 vd;void main(){vec3 d=normalize(vd);vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5);gl_FragColor=vec4(min(textureLod(t,uv,0.).rgb,vec3(12.)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
-    dome.renderOrder = -10; dome.frustumCulled = false; return { rt, env: env.texture, envRT: env, dome, sunD };
+    dome.renderOrder = 6; /* last, so it only fills what is left */ dome.frustumCulled = false; return { rt, env: env.texture, envRT: env, dome, sunD };
   }
 
+  /* ---------- light materials ----------
+     Phones get a cheaper surface (Lambert) with sky light added by hand. Bigger machines get the full one. */
+  const AMB = { ambS: { value: new THREE.Vector3(1, 1, 1) }, ambG: { value: new THREE.Vector3(.3, .3, .3) } };
+  const LT = { on: false };
+  function mat(o) {
+    if (!LT.on) { const m = new THREE.MeshStandardMaterial(o); m.shadowSide = THREE.DoubleSide; return m; }
+    const q = Object.assign({}, o); for (const k of ['roughness', 'metalness', 'envMapIntensity', 'normalScale']) delete q[k]; const m = new THREE.MeshLambertMaterial(q); m.shadowSide = THREE.DoubleSide;
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, AMB); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 ambS,ambG;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ vec3 wn=inverseTransformDirection(normal,viewMatrix); reflectedLight.indirectDiffuse+=mix(ambG,ambS,.5+.5*wn.y)*diffuseColor.rgb; }'); }; m.customProgramCacheKey = () => 'lam'; return m;
+  }
   /* ---------- ground and road shading ---------- */
   const COMMON = `uniform sampler2D tN; uniform float uTime; float nz(vec2 p){return texture2D(tN,p).r;}`;
   const LAMP = `uniform float uLamp; uniform float uLampW; vec3 lampAt(vec2 r){ if(uLamp<.01) return vec3(0.); float s=mod(r.y+uLampW*2.,34.)-17.; vec2 a=vec2(r.x-uLampW,s),b=vec2(r.x+uLampW,s); float q=exp(-dot(a,a)/70.)+exp(-dot(b,b)/70.); return vec3(1.,.70,.38)*q*uLamp; }`;
   function patch(mat, un, vs, fs) {
-    const key = fs.head + fs.color; mat.customProgramCacheKey = () => key;
-    mat.onBeforeCompile = s => { Object.assign(s.uniforms, un); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vs.head).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vs.body); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + LAMP + fs.head).replace('#include <map_fragment>', fs.color).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (fs.rough || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (fs.normal || '')).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (fs.light || '')); }; return mat;
+    const key = mat.type + fs.head + fs.color; mat.customProgramCacheKey = () => key; const first = mat.isMeshLambertMaterial ? mat.onBeforeCompile : null;
+    mat.onBeforeCompile = s => { if (first) first(s); Object.assign(s.uniforms, un); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vs.head).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vs.body); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + LAMP + fs.head).replace('#include <map_fragment>', fs.color).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (fs.rough || '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (fs.normal || '')).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (fs.light || '')); }; return mat;
   }
-  function roadMaterial(th, U) {
-    const m = new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0 });
+  function roadMaterial(th, U, wet) {
+    const m = wet > .1 ? new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0 }) : mat({ roughness: .92, metalness: 0 });
     const lanes = th.oneway ? 3 : 2;
     return patch(m, Object.assign({ tA: { value: TX.asphalt }, tAn: { value: TX.asphalt_n }, tS: { value: TX[th.shoulder] }, uW: { value: th.w } }, U),
       { head: 'attribute vec2 rd; varying vec2 vR;', body: 'vR=rd;' },
@@ -105,24 +114,24 @@
           float dirt=smoothstep(uW-.9,uW+.35,ad+(nz(p*vec2(.09,.045))-.5)*2.6); vec3 sh=texture2D(tS,p/3.2).rgb*.9; c=mix(c,sh,dirt*.93); c=mix(c,vec3(.80,.83,.87),uSnow*smoothstep(uW-1.9,uW+.2,ad+(nz(p*.07)-.5)*3.2));
           gWet=uWet*(1.-.5*dirt); float pud=smoothstep(.50,.66,nz(p/vec2(9.,23.))+.12*tr); c*=mix(1.,.50,gWet*(.55+.45*pud)); diffuseColor.rgb*=c;`,
         rough: `roughnessFactor=mix(.92,mix(.30,.045,pud),gWet);`,
-        normal: `{ vec2 q=(texture2D(tAn,vR/6.5).xy-.5)*mix(1.1,.18,gWet*pud); normal=normalize(normal+(viewMatrix*vec4(q.x,0.,q.y,0.)).xyz); }`,
+        normal: LT.on && !(wet > .1) ? '' : `{ vec2 q=(texture2D(tAn,vR/6.5).xy-.5)*mix(1.1,.18,gWet*pud); normal=normalize(normal+(viewMatrix*vec4(q.x,0.,q.y,0.)).xyz); }`,
         light: `reflectedLight.directDiffuse+=lampAt(vR)*diffuseColor.rgb*(1.+gWet);` });
   }
   function groundMaterial(th, U, snow) {
-    const m = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0 }), t = th.tint;
+    const m = mat({ roughness: .96, metalness: 0 }), t = th.tint, L = LT.on;
     return patch(m, Object.assign({ t0: { value: TX[th.shoulder] }, t1: { value: TX[th.main] }, t2: { value: TX[th.second] }, tR: { value: TX.rock }, tRn: { value: TX.rock_n }, tGn: { value: TX.ground_n }, tB: { value: TX.blades }, uT: { value: new THREE.Vector3(...t) } }, U),
       { head: 'attribute vec3 rd; varying vec3 vR; varying vec3 vW; varying vec3 vNw;', body: 'vR=rd; vW=(modelMatrix*vec4(transformed,1.)).xyz; vNw=normal;' },
       { head: `varying vec3 vR,vW,vNw; uniform sampler2D t0,t1,t2,tR,tRn,tGn,tB; uniform vec3 uT; uniform float uSnow,uWet; float gR,gFl;`,
-        color: `vec2 p=vW.xz; float big=nz(p/170.),mid=nz(p/37.+.3); vec3 a=mix(texture2D(t1,p/${th.main==='blades'?'2.1':'3.9'}).rgb,texture2D(t1,(p.yx+nz(p/90.)*9.)/11.3+.4).rgb,.5)*uT; vec3 b=mix(texture2D(t2,p/6.1).rgb,texture2D(t2,p.yx/19.).rgb,.4)*mix(vec3(1.),uT,.5); float w2=smoothstep(.46,.66,mid*.65+big*.45); vec3 c=mix(a,b,w2*${th.paddy ? '.35' : '.85'}); gFl=0.;
+        color: `vec2 p=vW.xz; float big=nz(p/170.),mid=nz(p/37.+.3); vec3 a=${L ? `texture2D(t1,p/${th.main === 'blades' ? '3.1' : '4.6'}).rgb` : `mix(texture2D(t1,p/${th.main === 'blades' ? '2.1' : '3.9'}).rgb,texture2D(t1,(p.yx+nz(p/90.)*9.)/11.3+.4).rgb,.5)`}*uT; vec3 b=${L ? 'texture2D(t2,p/7.3).rgb' : 'mix(texture2D(t2,p/6.1).rgb,texture2D(t2,p.yx/19.).rgb,.4)'}*mix(vec3(1.),uT,.5); float w2=smoothstep(.46,.66,mid*.65+big*.45); vec3 c=mix(a,b,w2*${th.paddy ? '.35' : '.85'}); gFl=0.;
           ${th.paddy ? `{ vec2 g=vec2(p.x/34.,p.y/23.)+vec2(nz(p/300.)*.8,0.); vec2 id=floor(g),f=abs(fract(g)-.5); float hh=fract(sin(dot(id,vec2(41.3,289.1)))*4375.5); float bund=smoothstep(.470,.482,max(f.x,f.y+.0)); float rf=1.-smoothstep(.12,.5,fwidth(p.x)+fwidth(p.y)); vec3 rows=vec3(.88+.16*sin((hh>.5?p.x:p.y)*4.2)*rf); vec3 q=a*(hh<.33?vec3(.95,1.08,.72):hh<.6?vec3(1.22,1.16,.62):hh<.84?vec3(.80,.95,.62):vec3(.62,.60,.44))*rows; float far=smoothstep(2.,9.,vR.x); gFl=step(.84,hh)*(1.-bund)*far; c=mix(c,mix(q,texture2D(t0,p/3.).rgb*.95+vec3(.0,.03,.0),bund),far); c=mix(c,vec3(.16,.17,.12),gFl*.75); }` : ''}
           ${th.tea ? `{ float far=smoothstep(5.,12.,vR.x)*smoothstep(.40,.52,big); float yy=vW.y*1.15+nz(p/24.)*2.2; float r=abs(fract(yy*.62)-.5)*2.; float gap=smoothstep(.62,.95,r); vec3 q=texture2D(tB,p/2.3).rgb*vec3(.44,.68,.30)*(1.15-.35*r); q=mix(q,vec3(.13,.10,.07),gap*.8); c=mix(c,q,far*smoothstep(.55,.75,vNw.y)); }` : ''}
-          float sl=1.-vNw.y; float rk=smoothstep(${th.id === 'ladakh' ? '.16,.42' : '.22,.42'},sl+(mid-.5)*.14); vec2 q1=vW.zy/7.,q2=vW.xy/7.; vec3 aw=abs(vNw); float tx=aw.x/(aw.x+aw.z+.001); vec3 rc=mix(texture2D(tR,q2).rgb,texture2D(tR,q1).rgb,tx)*${th.id === 'ladakh' ? 'vec3(1.02,.90,.80)' : th.id === 'western' ? 'vec3(.36,.35,.31)' : 'vec3(.62,.40,.25)'}; c=mix(c,rc,rk); gR=rk;
+          float sl=1.-vNw.y; float rk=smoothstep(${th.id === 'ladakh' ? '.16,.42' : '.22,.42'},sl+(mid-.5)*.14); vec2 q1=vW.zy/7.,q2=vW.xy/7.; vec3 aw=abs(vNw); float tx=aw.x/(aw.x+aw.z+.001); vec3 rc=${L ? 'texture2D(tR,tx>.5?q1:q2).rgb' : 'mix(texture2D(tR,q2).rgb,texture2D(tR,q1).rgb,tx)'}*${th.id === 'ladakh' ? 'vec3(1.02,.90,.80)' : th.id === 'western' ? 'vec3(.36,.35,.31)' : 'vec3(.62,.40,.25)'}; c=mix(c,rc,rk); gR=rk;
           float sh=1.-smoothstep(.4,${th.paddy ? '3.2' : '5.'},vR.x+(mid-.5)*4.); c=mix(c,texture2D(t0,p/3.2).rgb*.95,sh*(1.-rk)); c*=mix(.80,1.14,big);
           float sn=uSnow*smoothstep(.62-.5*uSnow,.80-.3*uSnow,mid*.5+big*.5+(vNw.y-.8)*.7); c=mix(c,vec3(.84,.88,.93),sn); c*=1.-.32*uWet; diffuseColor.rgb*=c;`,
         rough: `roughnessFactor=mix(mix(.96,.62,uWet*.7),.06,gFl);`,
-        normal: `{ vec2 q=(texture2D(tGn,vW.xz/3.1).xy-.5)*.9*(1.-gFl); vec3 rn=(texture2D(tRn,mix(vW.xy,vW.zy,step(.5,abs(vNw.x)))/7.).xyz-.5)*2.; vec3 k=mix(vec3(q.x,0.,q.y),vec3(rn.x*abs(vNw.z),rn.y,rn.x*abs(vNw.x))*.9,gR); normal=normalize(normal+(viewMatrix*vec4(k,0.)).xyz); }`,
+        normal: L ? '' : `{ vec2 q=(texture2D(tGn,vW.xz/3.1).xy-.5)*.9*(1.-gFl); vec3 rn=(texture2D(tRn,mix(vW.xy,vW.zy,step(.5,abs(vNw.x)))/7.).xyz-.5)*2.; vec3 k=mix(vec3(q.x,0.,q.y),vec3(rn.x*abs(vNw.z),rn.y,rn.x*abs(vNw.x))*.9,gR); normal=normalize(normal+(viewMatrix*vec4(k,0.)).xyz); }`,
         light: `reflectedLight.directDiffuse+=lampAt(vec2((uLampW+max(vR.x-1.5,0.))*vR.z,vR.y))*diffuseColor.rgb;` });
   }
 
-  window.WORLD = { RNG, noise, fbm, makeTrack, loadTex, TX, makeSky, roadMaterial, groundMaterial, lerp, clamp, sm, DS };
+  window.WORLD = { RNG, noise, fbm, makeTrack, loadTex, TX, makeSky, roadMaterial, groundMaterial, lerp, clamp, sm, DS, mat, AMB, LT };
 })();

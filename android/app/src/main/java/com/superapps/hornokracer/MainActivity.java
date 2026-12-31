@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +21,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
+
+import java.util.Arrays;
 
 /** One full-screen WebView that runs the game from the APK's own files (the /web folder). Works offline. */
 public class MainActivity extends Activity {
@@ -41,9 +44,11 @@ public class MainActivity extends Activity {
         setContentView(root);
         setupWeb();
         keepClearOfCamera();
+        keepEdgesForGame();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
+        fastScreen();
         web.loadUrl(START);
     }
 
@@ -96,6 +101,31 @@ public class MainActivity extends Activity {
             v.setPadding(left, 0, right, bottom);
             return in;
         });
+    }
+
+    /** Thumbs rest near the screen edges, where Android listens for its back swipe. Keep the lower part for the game. */
+    private void keepEdgesForGame() {
+        if (Build.VERSION.SDK_INT < 29) return;
+        web.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            float d = getResources().getDisplayMetrics().density;
+            int w = r - l, h = b - t, strip = Math.round(48 * d), tall = Math.round(200 * d); // Android allows 200dp a side
+            v.setSystemGestureExclusionRects(Arrays.asList(new Rect(0, Math.max(0, h - tall), strip, h), new Rect(w - strip, Math.max(0, h - tall), w, h)));
+        });
+    }
+
+    /** Ask for the screen's fastest refresh rate; the game settles on what the phone can hold. */
+    private void fastScreen() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        android.view.Display.Mode best = null;
+        android.view.Display d = getWindowManager().getDefaultDisplay();
+        for (android.view.Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() != d.getMode().getPhysicalWidth()) continue;
+            if (best == null || m.getRefreshRate() > best.getRefreshRate()) best = m;
+        }
+        if (best == null) return;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
     }
 
     private void hideBars() {

@@ -1,5 +1,5 @@
 /* Loads the game rules without graphics. play(level, car, skill, seed) lets the test driver race. */
-global.window=global;global.THREE={BufferGeometry:class{},MeshStandardMaterial:class{}};global.document={createElement(){return{getContext(){return{}}}}};
+global.window=global;global.THREE={BufferGeometry:class{},MeshStandardMaterial:class{},Color:class{},Vector3:class{}};global.document={createElement(){return{getContext(){return{}}}}};
 for(const f of['carshape','cars','themes','world','calib','sim'])require(require('path').join(__dirname,'../web/js',f+'.js'));
 const cache={};function track(ti,lv){const k=ti*10+lv;return cache[k]||(cache[k]=WORLD.makeTrack(THEMES[ti],lv,k+1))}
 function hazards(tr,th,r){const o=[];if(th.breakers)for(let s=tr.start*4+230;s<tr.finish*4-80;s+=260/th.breakers*(.7+r()*.8)){if(Math.abs(tr.at(s).k)<.008)o.push({type:'breaker',s})}if(th.potholes){const N=Math.round(tr.len/240*th.potholes);for(let q=0;q<N;q++)o.push({type:'pothole',s:tr.start*4+160+r()*(tr.len-260),d:(r()*2-1)*(tr.w-1.3),r:.8})}if(th.id==='madurai'||th.id==='mumbai')for(let s=tr.start*4+420;s<tr.finish*4-120;s+=380+r()*340)o.push({type:'barricade',s,d:(r()<.5?-1:1)*tr.w*.5,half:1});return o}
